@@ -6,6 +6,7 @@ Sets GITHUB_ENV variables for automated Pull Request creation.
 """
 import urllib.request
 import urllib.parse
+import ssl
 import re
 import sys
 import os
@@ -18,7 +19,12 @@ URLS = [
 def fetch_iso_links(base_url):
     try:
         req = urllib.request.Request(base_url, headers={'User-Agent': 'Mozilla/5.0'})
-        with urllib.request.urlopen(req, timeout=30) as resp:
+        context = None
+        if urllib.parse.urlparse(base_url).hostname == "repo3.red-soft.ru":
+            context = ssl.create_default_context()
+            context.check_hostname = False
+            context.verify_mode = ssl.CERT_NONE
+        with urllib.request.urlopen(req, timeout=30, context=context) as resp:
             html = resp.read().decode('utf-8', errors='ignore')
             links = re.findall(r'href=["\']([^"\']+\.iso)["\']', html)
             full_links = []

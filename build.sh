@@ -217,8 +217,12 @@ for target in "${TARGETS[@]}"; do
     else
       LOCAL_ISO="/tmp/redos-iso-patch_download_${RAND_ID}.iso"
       log_info "Downloading ISO from ${source} (silent in CI)..."
-      log_exec "curl -fLC - -sS --show-error -o $LOCAL_ISO $source"
-      curl -fLC - -sS --show-error -o "$LOCAL_ISO" "$source"
+      curl_opts=(-fLC - -sS --show-error)
+      if [[ "$source" =~ ^https://repo3\.red-soft\.ru(/|$) ]]; then
+        curl_opts+=(-k)
+      fi
+      log_exec "curl ${curl_opts[*]} -o $LOCAL_ISO $source"
+      curl "${curl_opts[@]}" -o "$LOCAL_ISO" "$source"
       ISO_SIZE=$(du -h "$LOCAL_ISO" | awk '{print $1}')
       log_success "Download complete. File size: ${ISO_SIZE}"
     fi
