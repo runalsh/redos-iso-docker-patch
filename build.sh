@@ -105,10 +105,10 @@ declare -a TARGETS=()
 if [ ${#CLI_ISOS[@]} -gt 0 ]; then
   for item in "${CLI_ISOS[@]}"; do
     if [[ "$item" =~ ^https?:// ]]; then
-      tag=$(basename "$item" .iso | sed -E 's/redos-(MUROM-)?//;s/-Everything.*//')
+      tag=$(basename "$item" .iso | sed -E 's/redos-(MUROM-)?//;s/-(Everything|Standard).*//')
       TARGETS+=("$tag|$item")
     elif [ -f "$item" ]; then
-      tag=$(basename "$item" .iso | sed -E 's/redos-(MUROM-)?//;s/-Everything.*//')
+      tag=$(basename "$item" .iso | sed -E 's/redos-(MUROM-)?//;s/-(Everything|Standard).*//')
       TARGETS+=("$tag|$item")
     else
       log_warn "File '$item' not found, skipping."

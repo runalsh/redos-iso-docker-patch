@@ -29,13 +29,34 @@ def fetch_iso_links(base_url):
             links = re.findall(r'href=["\']([^"\']+\.iso)["\']', html)
             full_links = []
             for l in links:
-                if "Everything" in l and "DVD1" in l:
+                if ("Everything" in l or "Standard" in l) and "DVD1" in l:
                     full_url = urllib.parse.urljoin(base_url, l)
                     full_links.append((l, full_url))
             return full_links
     except Exception as e:
         print(f"Error fetching {base_url}: {e}", file=sys.stderr)
         return []
+
+def release_key(fname, branch):
+    if branch == "7.3":
+        m = re.search(r'redos-MUROM-(7\.3(?:\.[0-9]+)?)', fname)
+        if m:
+            ver = m.group(1)
+            return ver if ver.count('.') == 2 else f"{ver}.0"
+    return re.sub(r'-(Everything|Standard)(?=-)', '', os.path.basename(fname))
+
+def select_preferred_links(links, branch):
+    """Pick one ISO per release version, preferring Everything over Standard."""
+    grouped = {}
+    for fname, full_url in links:
+        key = release_key(fname, branch)
+        grouped.setdefault(key, []).append((fname, full_url))
+
+    selected = []
+    for candidates in grouped.values():
+        best = max(candidates, key=lambda x: (1 if "Everything" in x[0] else 0, x[0]))
+        selected.append(best)
+    return sorted(selected, key=lambda x: x[0])
 
 def main():
     releases_file = os.path.join(os.path.dirname(__file__), "releases.txt")
@@ -55,8 +76,7 @@ def main():
 
     for branch, base_url in URLS:
         print(f"Scanning {branch} at {base_url}...")
-        links = fetch_iso_links(base_url)
-        links = sorted(links, key=lambda x: x[0])
+        links = select_preferred_links(fetch_iso_links(base_url), branch)
         
         for idx, (fname, full_url) in enumerate(links):
             if full_url in existing_map:
